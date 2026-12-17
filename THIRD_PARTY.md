@@ -10,8 +10,11 @@ Everything under `vendor/` is served from this site. The page loads nothing from
 - Licence: Apache License 2.0, copied unchanged as `vendor/mediapipe/LICENSE`, with the package's `NOTICE`.
 - Model: `face_landmarker.task` (float16, version 1) from
   `https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task`,
-  last modified 2023-05-03. Its GCS MD5 matched on download. It is not inside the npm package, so its licence
-  terms come from Google's MediaPipe Face Landmarker model card; check that before the repo goes public.
+  last modified 2023-05-03. Its GCS MD5 matched on download. Licence: Apache License 2.0, as stated in Google's
+  upstream model-card PDFs (BlazeFace short-range, Face Mesh V2, Blendshape V2). The
+  [litert-community/MediaPipe-FaceLandmarker](https://huggingface.co/litert-community/MediaPipe-FaceLandmarker)
+  model card on Hugging Face bundles those PDFs and lists the official file's sha256 `64184e22…0bc9ff`, which
+  matches the vendored file byte for byte.
 
 | File | Bytes | sha256 |
 |---|---:|---|
