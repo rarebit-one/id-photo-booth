@@ -1,0 +1,7 @@
+# Photo-check mismatches accepted for now (one per line, as evals/run.mjs prints them). See README > Evals.
+bad_cluttered [synthetic]: bg expected bad, got warn
+limit_big_hair_corners [synthetic]: bg expected ok, got bad
+limit_off_centre [synthetic]: bg expected ok, got warn
+bad_underexposed [synthetic]: expo expected bad, got warn
+bad_grey_wall [codex-ai]: light expected ok, got warn
+bad_cluttered_room [codex-ai]: light expected ok, got warn

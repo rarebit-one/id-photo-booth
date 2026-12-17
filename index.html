@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; connect-src 'self'; style-src 'self'; img-src 'self' blob:; media-src blob: mediastream:; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
+<title>ID Photo Booth</title>
+<link rel="stylesheet" href="app.css">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="theme-color" content="#1f5fbf">
+</head>
+<body>
+<main>
+  <h1>ID photo booth</h1>
+  <p class="sub">Line up, check and crop a passport-style photo: plain white background, full face, front view, saved as a JPEG at the size you pick. Everything runs in this page. Nothing is uploaded.</p>
+  <p class="small limits">Helps you take a compliant photo; not affiliated with ICA or any government agency. Always check the current requirements of whoever asked for the photo.</p>
+
+  <div class="grid">
+    <section class="panel">
+      <div id="liveWrap">
+        <div class="stage">
+          <canvas id="live" width="1280" height="720"></canvas>
+          <div id="countdown" class="countdown hidden"></div>
+        </div>
+        <div class="btns">
+          <button id="startBtn" class="primary">Start camera</button>
+          <button id="snapBtn" disabled>Take photo (3 s timer)</button>
+          <label class="filebtn">Or load a photo…<input id="fileIn" type="file" accept="image/*"></label>
+        </div>
+        <p id="camErr" class="err hidden"></p>
+      </div>
+
+      <div id="editWrap" class="hidden">
+        <h2>Adjust the crop</h2>
+        <p class="small">Drag the photo to move it, and use Zoom so your head fills the oval: crown near the top line, chin on the lower line. This view is not mirrored, so it shows how others see you.</p>
+        <div class="stage"><canvas id="edit" width="1280" height="720"></canvas></div>
+        <label class="slider" for="zoom">Zoom</label>
+        <input id="zoom" type="range" min="0.4" max="2.5" step="0.01" value="1">
+        <label class="slider" for="bright">Brightness</label>
+        <input id="bright" type="range" min="0.8" max="1.4" step="0.01" value="1">
+        <label class="slider" for="contrast">Contrast</label>
+        <input id="contrast" type="range" min="0.8" max="1.3" step="0.01" value="1">
+        <div class="btns">
+          <button id="exportBtn" class="primary">Make the JPEG</button>
+          <button id="retakeBtn">Retake</button>
+        </div>
+        <div id="result" class="result hidden">
+          <img id="outImg" alt="Exported photo">
+          <div>
+            <ul class="checks" id="outChecks"></ul>
+            <a id="dlLink" class="dl" download>Download the JPEG</a>
+            <p class="small">It saves to your Downloads folder (or Photos/Files on a phone).</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <aside class="panel">
+      <h2><label for="preset">Photo size</label></h2>
+      <select id="preset">
+        <option value="sg">SG passport / IC, digital upload (400 × 514 px)</option>
+        <option value="card">Staff card, generic (35 × 45 mm)</option>
+        <option value="custom">Custom size</option>
+      </select>
+      <div id="customBox" class="custom hidden">
+        <label>Width (px)<input id="cW" type="number" min="100" max="4000" step="1" value="400"></label>
+        <label>Height (px)<input id="cH" type="number" min="100" max="4000" step="1" value="514"></label>
+        <label>Resolution (dpi)<input id="cDpi" type="number" min="72" max="1200" step="1" value="300"></label>
+      </div>
+      <p id="presetNote" class="small"></p>
+      <h2>Live checks</h2>
+      <ul class="checks" id="liveChecks">
+        <li id="ckCam"><span class="dot"></span><span>Camera not started</span></li>
+        <li id="ckBg"><span class="dot"></span><span>Background: waiting</span></li>
+        <li id="ckLight"><span class="dot"></span><span>Lighting on face: waiting</span></li>
+        <li id="ckExpo"><span class="dot"></span><span>Exposure: waiting</span></li>
+        <li id="ckFace"><span class="dot"></span><span>Face checks: start the camera or load a photo</span></li>
+        <li id="ckSize"><span class="dot"></span><span>Head size: waiting</span></li>
+        <li id="ckCentre"><span class="dot"></span><span>Centring: waiting</span></li>
+        <li id="ckTilt"><span class="dot"></span><span>Head tilt: waiting</span></li>
+        <li id="ckEyes"><span class="dot"></span><span>Eyes: waiting</span></li>
+      </ul>
+      <h2>How to take it</h2>
+      <ol class="tips">
+        <li>Stand 30–50 cm in front of a plain white wall or door. Step forward so the wall is evenly lit and your shadow doesn't fall on it.</li>
+        <li>Face a window or lamp so the light falls evenly on both sides of your face. Avoid light from behind you.</li>
+        <li>Put the camera at eye level. Look straight into the lens, with a neutral expression and your mouth closed.</li>
+        <li>Line up your face with the oval: crown at the top line, chin at the lower line, eyes in the shaded band, nose on the centre line.</li>
+        <li>Keep your hair off your face and eyebrows. No hat, and no glasses glare (take them off if they reflect). Wear a dark or coloured top, not white.</li>
+        <li>Press <b>Take photo</b>, then hold still for 3 seconds.</li>
+      </ol>
+      <p class="small tip-after">For a sharper photo, take it on your phone against a white wall and use <b>Or load a photo…</b> to crop it here.</p>
+    </aside>
+  </div>
+</main>
+
+<script src="app.js"></script>
+</body>
+</html>
