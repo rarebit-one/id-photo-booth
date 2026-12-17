@@ -1,6 +1,6 @@
-// Runs photo-booth.html's own scoreFrame() over prepared eval images and scores it against labels.
+// Runs the app's own scoreFrame() (app.js) over prepared eval images and scores it against labels.
 import { readFileSync } from 'node:fs';
-const page = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+const page = readFileSync(new URL('../app.js', import.meta.url), 'utf8');
 const src = page.slice(page.indexOf('// BEGIN-CHECKS'), page.indexOf('// END-CHECKS'));
 const gm = page.match(/const G = (\{[^}]*\});/);
 const G = Function(`return ${gm[1]}`)();
