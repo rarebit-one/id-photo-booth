@@ -48,12 +48,19 @@ input[type=range] { width: 100%; }
 .hidden { display: none !important; }
 .err { color: var(--bad); }
 a.dl { display: inline-block; margin-top: 8px; font-weight: 600; color: var(--accent); }
+.limits { margin: -10px 0 18px; }
+select, .custom input { font: inherit; color: var(--ink); background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 6px 8px; }
+select { width: 100%; }
+.custom { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 8px; }
+.custom label { font-size: 13px; color: var(--muted); }
+.custom input { width: 100%; margin-top: 2px; }
 </style>
 </head>
 <body>
 <main>
   <h1>ID photo booth</h1>
-  <p class="sub">For ID and staff-card photos: JPEG, 400 × 514 px, white background, full face and front view, taken within 3 months, 300 dpi. Everything runs in this page. Nothing is uploaded.</p>
+  <p class="sub">Line up, check and crop a passport-style photo: plain white background, full face, front view, saved as a JPEG at the size you pick. Everything runs in this page. Nothing is uploaded.</p>
+  <p class="small limits">Helps you take a compliant photo; not affiliated with ICA or any government agency. Always check the current requirements of whoever asked for the photo.</p>
 
   <div class="grid">
     <section class="panel">
@@ -81,11 +88,11 @@ a.dl { display: inline-block; margin-top: 8px; font-weight: 600; color: var(--ac
         <label class="slider" for="contrast">Contrast</label>
         <input id="contrast" type="range" min="0.8" max="1.3" step="0.01" value="1">
         <div class="btns">
-          <button id="exportBtn" class="primary">Make the 400 × 514 JPEG</button>
+          <button id="exportBtn" class="primary">Make the JPEG</button>
           <button id="retakeBtn">Retake</button>
         </div>
         <div id="result" class="result hidden">
-          <img id="outImg" alt="Exported staff photo">
+          <img id="outImg" alt="Exported photo">
           <div>
             <ul class="checks" id="outChecks"></ul>
             <a id="dlLink" class="dl" download>Download the JPEG</a>
@@ -96,6 +103,18 @@ a.dl { display: inline-block; margin-top: 8px; font-weight: 600; color: var(--ac
     </section>
 
     <aside class="panel">
+      <h2><label for="preset">Photo size</label></h2>
+      <select id="preset">
+        <option value="sg">SG passport / IC, digital upload (400 × 514 px)</option>
+        <option value="card">Staff card, generic (35 × 45 mm)</option>
+        <option value="custom">Custom size</option>
+      </select>
+      <div id="customBox" class="custom hidden">
+        <label>Width (px)<input id="cW" type="number" min="100" max="4000" step="1" value="400"></label>
+        <label>Height (px)<input id="cH" type="number" min="100" max="4000" step="1" value="514"></label>
+        <label>Resolution (dpi)<input id="cDpi" type="number" min="72" max="1200" step="1" value="300"></label>
+      </div>
+      <p id="presetNote" class="small"></p>
       <h2>Live checks</h2>
       <ul class="checks" id="liveChecks">
         <li id="ckCam"><span class="dot"></span><span>Camera not started</span></li>
@@ -119,7 +138,16 @@ a.dl { display: inline-block; margin-top: 8px; font-weight: 600; color: var(--ac
 
 <script>
 (() => {
-  const OUT_W = 400, OUT_H = 514, AR = OUT_W / OUT_H;
+  // Output presets. The SG size is from ICA's photo guidelines page (ica.gov.sg/photo-guidelines, checked 17 Dec 2026),
+  // which gives 400 x 514 px for e-Service uploads but no dpi; the 300 dpi tag is a common print default, not from ICA.
+  const PRESETS = {
+    sg: { w: 400, h: 514, dpi: 300, name: 'SG passport-IC 400x514',
+      note: '400 × 514 px matches ICA’s published photo guidelines for e-Service uploads (ica.gov.sg/photo-guidelines, checked 17 Dec 2026). 300 dpi: verify against ICA’s published spec; that page does not state a dpi.' },
+    card: { w: 413, h: 531, dpi: 300, name: 'Staff card 35x45mm',
+      note: '35 × 45 mm at 300 dpi (413 × 531 px), a common card photo size. Check your organisation’s own size first.' },
+    custom: { w: 400, h: 514, dpi: 300, name: 'Photo', note: '' },
+  };
+  let OUT_W = 400, OUT_H = 514, AR = OUT_W / OUT_H, DPI = 300, preset = PRESETS.sg;
   // Guide geometry as fractions of the crop frame height (top = 0).
   // headAR = head width / crown-to-chin height (about 0.75 for adults, hair included).
   const G = { crown: 0.10, chin: 0.72, eyeTop: 0.37, eyeBot: 0.47, faceW: 0.36, headAR: 0.76 };
@@ -138,8 +166,30 @@ a.dl { display: inline-block; margin-top: 8px; font-weight: 600; color: var(--ac
   let baseH = 0;
 
   function frameRect(w, h) {
-    const fh = h * 0.92, fw = fh * AR;
+    let fh = h * 0.92, fw = fh * AR;
+    if (fw > w * 0.92) { fw = w * 0.92; fh = fw / AR; }
     return { x: (w - fw) / 2, y: (h - fh) / 2, w: fw, h: fh };
+  }
+
+  const clampInt = (v, lo, hi, dflt) => { const n = Math.round(Number(v)); return Number.isFinite(n) ? Math.min(hi, Math.max(lo, n)) : dflt; };
+
+  function applyPreset() {
+    const key = $('preset').value;
+    preset = PRESETS[key] || PRESETS.sg;
+    $('customBox').classList.toggle('hidden', key !== 'custom');
+    if (key === 'custom') {
+      OUT_W = clampInt($('cW').value, 100, 4000, 400); OUT_H = clampInt($('cH').value, 100, 4000, 514);
+      DPI = clampInt($('cDpi').value, 72, 1200, 300);
+    } else { OUT_W = preset.w; OUT_H = preset.h; DPI = preset.dpi; }
+    AR = OUT_W / OUT_H;
+    $('presetNote').textContent = preset.note || ('JPEG, ' + OUT_W + ' × ' + OUT_H + ' px, ' + DPI + ' dpi.');
+    $('exportBtn').textContent = 'Make the ' + OUT_W + ' × ' + OUT_H + ' JPEG';
+    if (!$('editWrap').classList.contains('hidden')) {
+      baseH = Math.min(frameRect(shot.width, shot.height).h, shot.height, shot.width / AR);
+      crop.h = baseH / parseFloat($('zoom').value);
+      $('result').classList.add('hidden');
+      renderEdit();
+    } else if (!stream) idle();
   }
 
   function drawGuides(ctx, r, W, H) {
@@ -363,7 +413,7 @@ a.dl { display: inline-block; margin-top: 8px; font-weight: 600; color: var(--ac
   $('bright').addEventListener('input', renderEdit);
   $('contrast').addEventListener('input', renderEdit);
 
-  // Set JFIF density to 300 x 300 dpi (insert an APP0 segment if the encoder omitted one).
+  // Set JFIF density to dpi x dpi (insert an APP0 segment if the encoder omitted one).
   function setDpi(buf, dpi) {
     let u = new Uint8Array(buf);
     const isJfif = u[2] === 0xFF && u[3] === 0xE0 && u[6] === 0x4A && u[7] === 0x46 && u[8] === 0x49 && u[9] === 0x46 && u[10] === 0;
@@ -387,13 +437,13 @@ a.dl { display: inline-block; margin-top: 8px; font-weight: 600; color: var(--ac
     o.drawImage(shot, r.x, r.y, r.w, r.h, 0, 0, OUT_W, OUT_H);
     o.filter = 'none';
     const blob = await new Promise(res => out.toBlob(res, 'image/jpeg', 0.95));
-    const bytes = setDpi(await blob.arrayBuffer(), 300);
+    const bytes = setDpi(await blob.arrayBuffer(), DPI);
     const file = new Blob([bytes], { type: 'image/jpeg' });
     const url = URL.createObjectURL(file);
     $('outImg').src = url;
     const d = new Date(), pad = n => String(n).padStart(2, '0');
     const stamp = d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
-    const a = $('dlLink'); a.href = url; a.download = 'Staff photo 400x514 (' + stamp + ').jpg';
+    const a = $('dlLink'); a.href = url; a.download = (preset === PRESETS.custom ? 'Photo ' + OUT_W + 'x' + OUT_H : preset.name) + ' (' + stamp + ').jpg';
     // Re-check the background on the exported image.
     pctx.clearRect(0, 0, probe.width, probe.height);
     analyse(out, OUT_W, OUT_H, { x: 0, y: 0, w: OUT_W, h: OUT_H });
@@ -401,8 +451,8 @@ a.dl { display: inline-block; margin-top: 8px; font-weight: 600; color: var(--ac
     const inside = r.x >= 0 && r.y >= 0 && r.x + r.w <= shot.width && r.y + r.h <= shot.height;
     const list = $('outChecks'); list.innerHTML = '';
     const add = (lvl, txt) => { const li = document.createElement('li'); li.className = lvl; li.innerHTML = '<span class="dot"></span><span></span>'; li.lastChild.textContent = txt; list.appendChild(li); };
-    add('ok', 'JPEG, 400 × 514 px');
-    add('ok', '300 dpi set in the file');
+    add('ok', 'JPEG, ' + OUT_W + ' × ' + OUT_H + ' px');
+    add('ok', DPI + ' dpi set in the file');
     add('ok', 'Taken ' + stamp + ', so within 3 months');
     add(inside ? 'ok' : 'warn', inside ? 'Crop stays inside the photo' : 'Crop goes past the photo edge, which leaves a white strip. Zoom in or move');
     add(bgOk || 'warn', $('ckBg').lastElementChild.textContent);
@@ -419,12 +469,15 @@ a.dl { display: inline-block; margin-top: 8px; font-weight: 600; color: var(--ac
     startCam();
   });
   $('exportBtn').addEventListener('click', exportJpeg);
+  $('preset').addEventListener('change', applyPreset);
+  for (const id of ['cW', 'cH', 'cDpi']) $(id).addEventListener('change', applyPreset);
 
   // Idle frame so the guides show before the camera starts.
-  (function idle() {
+  function idle() {
     lctx.fillStyle = '#222'; lctx.fillRect(0, 0, live.width, live.height);
     drawGuides(lctx, frameRect(live.width, live.height), live.width, live.height);
-  })();
+  }
+  applyPreset();
 })();
 </script>
 </body>
