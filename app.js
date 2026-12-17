@@ -95,6 +95,51 @@
     const li = $(id); li.className = level; li.lastElementChild.textContent = text;
   }
 
+  // On-device face checks: MediaPipe Face Landmarker, served from this site's vendor/mediapipe (see THIRD_PARTY.md).
+  // It loads on first use and runs on the CPU in this page's WebAssembly; frames are not sent anywhere.
+  const MP = 'vendor/mediapipe/', FACE_CK = { faces: ['ckFace', 'Face'], size: ['ckSize', 'Head size'],
+    centre: ['ckCentre', 'Centring'], tilt: ['ckTilt', 'Head tilt'], eyes: ['ckEyes', 'Eyes'] };
+  const fcan = document.createElement('canvas'), fctx = fcan.getContext('2d', { willReadFrequently: true });
+  let landmarker = null, lmLoad = null, lastFace = 0, faceTimer = 0;
+  function loadLandmarker() {
+    if (lmLoad) return lmLoad;
+    setCheck('ckFace', '', 'Face checks: loading (about 19 MB, first time only)');
+    const abs = p => new URL(MP + p, location.href).href;
+    lmLoad = import('./' + MP + 'vision_bundle.mjs')
+      .then(({ FaceLandmarker }) => FaceLandmarker.createFromOptions(
+        { wasmLoaderPath: abs('wasm/vision_wasm_internal.js'), wasmBinaryPath: abs('wasm/vision_wasm_internal.wasm') },
+        { baseOptions: { modelAssetPath: abs('face_landmarker.task'), delegate: 'CPU' },
+          runningMode: 'IMAGE', numFaces: 2, outputFaceBlendshapes: true }))
+      .then(l => { landmarker = l; setCheck('ckFace', '', 'Face checks: ready'); return l; })
+      .catch(e => {
+        setCheck('ckFace', 'warn', 'Face checks unavailable in this browser (' + (e && e.message || e) + '). Check head size, centring and eyes yourself');
+        return null;
+      });
+    return lmLoad;
+  }
+
+  // Detects faces in frame R of src (sw x sh source pixels), redrawn at 400 px wide like the eval fixtures.
+  function analyseFace(src, sw, sh, R) {
+    if (!landmarker) return null;
+    fcan.width = 400; fcan.height = Math.round(400 / AR);
+    fctx.fillStyle = '#ffffff'; fctx.fillRect(0, 0, fcan.width, fcan.height);
+    const k = fcan.width / R.w, x0 = Math.max(0, R.x), y0 = Math.max(0, R.y);
+    const x1 = Math.min(sw, R.x + R.w), y1 = Math.min(sh, R.y + R.h);
+    if (x1 > x0 && y1 > y0) fctx.drawImage(src, x0, y0, x1 - x0, y1 - y0, (x0 - R.x) * k, (y0 - R.y) * k, (x1 - x0) * k, (y1 - y0) * k);
+    let res;
+    try { res = landmarker.detect(fcan); } catch (e) { return null; }
+    const faces = res.faceLandmarks.map((pts, i) => {
+      const bs = ((res.faceBlendshapes || [])[i] || { categories: [] }).categories, sc = n => (bs.find(c => c.categoryName === n) || {}).score;
+      return { lm: pts.map(p => [p.x, p.y]), blink: [sc('eyeBlinkLeft'), sc('eyeBlinkRight')] };
+    });
+    const s = scoreFace(faces, fcan.width, fcan.height, { x: 0, y: 0, w: fcan.width, h: fcan.height }, G);
+    for (const [key, [id, label]] of Object.entries(FACE_CK)) {
+      if (s[key]) setCheck(id, s[key][0], s[key][1]); else setCheck(id, '', label + ': needs one face in view');
+    }
+    return s;
+  }
+  function faceSoon(fn) { clearTimeout(faceTimer); faceTimer = setTimeout(fn, 250); }
+
   // BEGIN-CHECKS (pure: tested by evals/run.mjs)
   // Share of pixels in a box that are white wall, light-neutral wall, or neither; plus clipping counts.
   function classify(data, W, H, x0, y0, x1, y1) {
@@ -154,6 +199,44 @@
     out.m = { bgWhite: bg.white, bgLight: bg.light, bgS: bg.S, bgL: bg.L, diff, faceL: face.L, faceHi: face.hi, faceLo: face.lo };
     return out;
   }
+
+  // faces: Face Landmarker results, each { lm: { index: [x, y] } normalised to the W x H image, blink: [l, r] }.
+  // Only these mesh indices are read: 10 top of forehead, 152 chin, 234/454 face sides, 468/473 iris centres,
+  // 33/133 + 159/145 and 362/263 + 386/374 eye corners and lids.
+  function scoreFace(faces, W, H, R, G) {
+    const out = {};
+    if (!faces || faces.length === 0) { out.faces = ['bad', 'Face: none found. Face the camera, in good light']; return out; }
+    if (faces.length > 1) { out.faces = ['bad', 'Face: more than one person in view']; return out; }
+    out.faces = ['ok', 'Face: one person'];
+    const f = faces[0], p = k => [(f.lm[k][0] * W - R.x) / R.w, (f.lm[k][1] * H - R.y) / R.h]; // frame fractions
+    const dist = (a, b) => Math.hypot((a[0] - b[0]) * R.w, (a[1] - b[1]) * R.h);
+    // Size: forehead-to-chin is about 0.76 of crown-to-chin (hair excluded), so compare it with the guide oval.
+    const want = 0.76 * (G.chin - G.crown), size = (p(152)[1] - p(10)[1]) / want;
+    if (size >= 0.8 && size <= 1.2) out.size = ['ok', 'Head size: good'];
+    else if (size >= 0.7 && size <= 1.3) out.size = ['warn', size < 1 ? 'Head size: a little small. Move closer' : 'Head size: a little big. Move back'];
+    else out.size = ['bad', size < 1 ? 'Head size: too small. Move closer or zoom in' : 'Head size: too big. Move back or zoom out'];
+    // Centring: midpoint of the face sides against the centre line; eye line against the shaded band.
+    const dx = (p(234)[0] + p(454)[0]) / 2 - 0.5, eyeY = (p(468)[1] + p(473)[1]) / 2;
+    const highLow = eyeY < G.eyeTop - 0.05 ? 'Move the photo up (eyes above the band)' : eyeY > G.eyeBot + 0.03 ? 'Move the photo down (eyes below the band)' : '';
+    if (Math.abs(dx) > 0.09) out.centre = ['bad', 'Centring: face is off to one side. Line your nose up with the centre line'];
+    else if (Math.abs(dx) > 0.05) out.centre = ['warn', 'Centring: face slightly off centre'];
+    else if (highLow) out.centre = ['warn', 'Centring: ' + highLow];
+    else out.centre = ['ok', 'Centring: good'];
+    // Tilt: angle of the line between the iris centres.
+    const a = p(468), b = p(473), tilt = Math.abs(Math.atan2((b[1] - a[1]) * R.h, (b[0] - a[0]) * R.w) * 180 / Math.PI);
+    const roll = Math.min(tilt, 180 - tilt);
+    if (roll <= 4) out.tilt = ['ok', 'Head tilt: level'];
+    else if (roll <= 8) out.tilt = ['warn', 'Head tilt: slightly tilted. Level your head'];
+    else out.tilt = ['bad', 'Head tilt: tilted. Keep your head straight'];
+    // Eyes open: lid gap over eye width (both eyes), backed up by the model's blink scores.
+    const ear = (dist(p(159), p(145)) / dist(p(33), p(133)) + dist(p(386), p(374)) / dist(p(362), p(263))) / 2;
+    const blink = Math.max(f.blink?.[0] ?? 0, f.blink?.[1] ?? 0);
+    if (ear < 0.22 || blink > 0.5) out.eyes = ['bad', 'Eyes: closed or nearly closed. Keep them open'];
+    else if (ear < 0.26) out.eyes = ['warn', 'Eyes: look half-closed. Open them a little wider'];
+    else out.eyes = ['ok', 'Eyes: open'];
+    out.m = { size, dx, eyeY, roll, ear, blink };
+    return out;
+  }
   // END-CHECKS
 
   function analyse(src, sw, sh, r) {
@@ -177,6 +260,7 @@
       const r = frameRect(vw, vh);
       drawGuides(lctx, r, vw, vh);
       if (t - lastProbe > 300) { lastProbe = t; analyse(video, vw, vh, r); } // frame is centred, so mirroring doesn't move it
+      else if (landmarker && t - lastFace > 500) { lastFace = t; analyseFace(video, vw, vh, r); }
     }
     rafId = requestAnimationFrame(loop);
   }
@@ -189,6 +273,7 @@
       setCheck('ckCam', 'ok', 'Camera on: ' + video.videoWidth + ' × ' + video.videoHeight);
       $('snapBtn').disabled = false; $('startBtn').textContent = 'Camera on';
       $('startBtn').disabled = true;
+      loadLandmarker();
       cancelAnimationFrame(rafId); rafId = requestAnimationFrame(loop);
     } catch (e) {
       const el = $('camErr'); el.classList.remove('hidden');
@@ -241,6 +326,7 @@
     $('zoom').value = 1; $('bright').value = 1; $('contrast').value = 1;
     edit.width = shot.width; edit.height = shot.height;
     renderEdit();
+    loadLandmarker().then(() => renderEdit());
   }
 
   function cropRect() {
@@ -256,6 +342,7 @@
     ectx.drawImage(shot, 0, 0); ectx.restore();
     const r = cropRect();
     drawGuides(ectx, r, edit.width, edit.height);
+    if (landmarker) faceSoon(() => analyseFace(shot, shot.width, shot.height, cropRect()));
   }
 
   // Drag to pan the crop (moving the photo under the frame).
@@ -308,6 +395,7 @@
     // Re-check the background on the exported image.
     pctx.clearRect(0, 0, probe.width, probe.height);
     analyse(out, OUT_W, OUT_H, { x: 0, y: 0, w: OUT_W, h: OUT_H });
+    const face = analyseFace(out, OUT_W, OUT_H, { x: 0, y: 0, w: OUT_W, h: OUT_H });
     const bgOk = $('ckBg').className;
     const inside = r.x >= 0 && r.y >= 0 && r.x + r.w <= shot.width && r.y + r.h <= shot.height;
     const list = $('outChecks'); list.innerHTML = '';
@@ -317,6 +405,8 @@
     add('ok', 'Taken ' + stamp + ', so within 3 months');
     add(inside ? 'ok' : 'warn', inside ? 'Crop stays inside the photo' : 'Crop goes past the photo edge, which leaves a white strip. Zoom in or move');
     add(bgOk || 'warn', $('ckBg').lastElementChild.textContent);
+    if (face) for (const key of Object.keys(FACE_CK)) if (face[key]) add(face[key][0], face[key][1]);
+    if (!face) add('warn', 'Face checks did not run. Check head size, centring and eyes yourself');
     add('', (file.size / 1024).toFixed(0) + ' KB');
     $('result').classList.remove('hidden');
   }

@@ -4,7 +4,7 @@ const page = readFileSync(new URL('../app.js', import.meta.url), 'utf8');
 const src = page.slice(page.indexOf('// BEGIN-CHECKS'), page.indexOf('// END-CHECKS'));
 const gm = page.match(/const G = (\{[^}]*\});/);
 const G = Function(`return ${gm[1]}`)();
-const scoreFrame = Function(`${src}; return scoreFrame;`)();
+const { scoreFrame, scoreFace } = Function(`${src}; return { scoreFrame, scoreFace };`)();
 const rawDir = new URL('./raw/', import.meta.url);
 const rows = JSON.parse(readFileSync(new URL('index.json', rawDir), 'utf8'));
 // Only synthetic drawings and AI-generated fictional people belong here, never photos of real people.
@@ -29,3 +29,24 @@ for (const r of rows) {
 }
 console.log('\nper check:', Object.entries(tally).map(([k, t]) => `${k} ${t.pass}/${t.pass + t.fail}`).join(' · '));
 if (fails.length) console.log('\nmismatches:\n- ' + fails.join('\n- '));
+
+// Geometry: scoreFace() on Face Landmarker fixtures (evals/make_landmarks.py, MediaPipe 1.4.0, CPU, offline).
+const fx = JSON.parse(readFileSync(new URL('./landmarks/fixtures.json', import.meta.url), 'utf8'));
+const notFictional = fx.filter((r) => r.fictional !== true).map((r) => r.name);
+if (notFictional.length) { console.error('fixture not labelled fictional:', notFictional.join(', ')); process.exit(1); }
+const GEO = ['faces', 'size', 'centre', 'tilt', 'eyes'], gt = {}, gfails = [];
+console.log('\n' + pad('fixture', 38), ...GEO.map((k) => pad(k, 7)), 'metrics (size dx eyeY roll ear blink)');
+for (const r of fx) {
+  const s = scoreFace(r.faces, r.W, r.H, { x: 0, y: 0, w: r.W, h: r.H }, G);
+  const exp = { faces: 'ok', ...r.expected }, cells = [];
+  for (const k of GEO) {
+    const got = s[k]?.[0] ?? '-', want = exp[k], t = (gt[k] ??= { pass: 0, fail: 0 });
+    if (want == null) { cells.push(pad(got + ' ', 7)); continue; }
+    if (want === got) { t.pass++; cells.push(pad(got, 7)); }
+    else { t.fail++; cells.push(pad(got + '✗', 7)); gfails.push(`${r.name} [${r.source}]: ${k} expected ${want}, got ${got}`); }
+  }
+  const m = s.m || {}, f = (v, n = 2) => (v ?? NaN).toFixed(n);
+  console.log(pad(r.name, 38), ...cells, `${f(m.size)} ${f(m.dx)} ${f(m.eyeY)} ${f(m.roll, 1)} ${f(m.ear)} ${f(m.blink)}`);
+}
+console.log('\ngeometry per check:', Object.entries(gt).map(([k, t]) => `${k} ${t.pass}/${t.pass + t.fail}`).join(' · '));
+if (gfails.length) console.log('\ngeometry mismatches:\n- ' + gfails.join('\n- '));

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' blob:; media-src blob: mediastream:; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; connect-src 'self'; style-src 'self'; img-src 'self' blob:; media-src blob: mediastream:; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
 <title>ID Photo Booth</title>
 <link rel="stylesheet" href="app.css">
 <link rel="manifest" href="manifest.webmanifest">
@@ -76,6 +76,11 @@
         <li id="ckBg"><span class="dot"></span><span>Background: waiting</span></li>
         <li id="ckLight"><span class="dot"></span><span>Lighting on face: waiting</span></li>
         <li id="ckExpo"><span class="dot"></span><span>Exposure: waiting</span></li>
+        <li id="ckFace"><span class="dot"></span><span>Face checks: start the camera or load a photo</span></li>
+        <li id="ckSize"><span class="dot"></span><span>Head size: waiting</span></li>
+        <li id="ckCentre"><span class="dot"></span><span>Centring: waiting</span></li>
+        <li id="ckTilt"><span class="dot"></span><span>Head tilt: waiting</span></li>
+        <li id="ckEyes"><span class="dot"></span><span>Eyes: waiting</span></li>
       </ul>
       <h2>How to take it</h2>
       <ol class="tips">

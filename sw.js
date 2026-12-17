@@ -1,10 +1,12 @@
 // Offline cache for the app's own files. It never sends anything anywhere: it only answers same-origin
 // GET requests from the cache, falling back to the network for those same files. Photos are never fetched
 // or stored here; they stay in the page as canvases and blob: URLs, which do not pass through a service worker.
-const CACHE = 'idpb-v1';
+const CACHE = 'idpb-v2';
 const ASSETS = [
   './', './index.html', './app.js', './app.css', './manifest.webmanifest',
   './icons/icon-192.png', './icons/icon-512.png', './icons/icon-maskable-512.png', './icons/apple-touch-icon.png',
+  './vendor/mediapipe/vision_bundle.mjs', './vendor/mediapipe/face_landmarker.task',
+  './vendor/mediapipe/wasm/vision_wasm_internal.js', './vendor/mediapipe/wasm/vision_wasm_internal.wasm',
 ];
 
 self.addEventListener('install', (e) => {
