@@ -45,6 +45,7 @@
     AR = OUT_W / OUT_H;
     $('presetNote').textContent = preset.note || ('JPEG, ' + OUT_W + ' × ' + OUT_H + ' px, ' + DPI + ' dpi.');
     $('exportBtn').textContent = 'Make the ' + OUT_W + ' × ' + OUT_H + ' JPEG';
+    for (const el of document.querySelectorAll('.tag')) el.textContent = OUT_W + ' × ' + OUT_H + ' px';
     if (!$('editWrap').classList.contains('hidden')) {
       baseH = Math.min(frameRect(shot.width, shot.height).h, shot.height, shot.width / AR);
       crop.h = baseH / parseFloat($('zoom').value);
@@ -53,41 +54,42 @@
     } else if (!stream) idle();
   }
 
+  // Canvas pixels per CSS pixel. The canvas letterboxes when its height is capped (object-fit: contain).
+  const cssScale = c => Math.max(c.width / (c.clientWidth || 360), c.height / (c.clientHeight || Infinity));
+
   function drawGuides(ctx, r, W, H) {
-    ctx.save();
+    const px = cssScale(ctx.canvas); // lines keep their width on screen whatever the camera resolution
+    // Every line gets a dark edge under it, so it shows against a white wall as well as a dark room.
+    const ink = (w, c) => { ctx.lineWidth = (w + 2) * px; ctx.strokeStyle = 'rgba(0,0,0,0.5)'; ctx.stroke(); ctx.lineWidth = w * px; ctx.strokeStyle = c; ctx.stroke(); };
+    ctx.save(); ctx.lineJoin = 'round'; ctx.lineCap = 'round';
     ctx.fillStyle = 'rgba(0,0,0,0.55)';
     ctx.beginPath(); ctx.rect(0, 0, W, H); ctx.rect(r.x, r.y, r.w, r.h); ctx.fill('evenodd');
-    ctx.strokeStyle = '#ffffff'; ctx.lineWidth = Math.max(2, W / 640);
-    ctx.strokeRect(r.x, r.y, r.w, r.h);
+    ctx.beginPath(); ctx.rect(r.x, r.y, r.w, r.h); ink(2, '#ffffff');
     // Eye band
-    ctx.fillStyle = 'rgba(122,168,255,0.18)';
+    ctx.fillStyle = 'rgba(122,168,255,0.22)';
     ctx.fillRect(r.x, r.y + r.h * G.eyeTop, r.w, r.h * (G.eyeBot - G.eyeTop));
-    // Crown and chin lines
-    ctx.setLineDash([10, 8]); ctx.strokeStyle = 'rgba(255,255,255,0.9)';
-    for (const f of [G.crown, G.chin]) { ctx.beginPath(); ctx.moveTo(r.x, r.y + r.h * f); ctx.lineTo(r.x + r.w, r.y + r.h * f); ctx.stroke(); }
-    // Centre line
-    ctx.beginPath(); ctx.moveTo(r.x + r.w / 2, r.y); ctx.lineTo(r.x + r.w / 2, r.y + r.h); ctx.stroke();
-    ctx.setLineDash([]);
+    // Crown, chin and centre lines
+    ctx.setLineDash([6 * px, 6 * px]); ctx.beginPath();
+    for (const f of [G.crown, G.chin]) { ctx.moveTo(r.x, r.y + r.h * f); ctx.lineTo(r.x + r.w, r.y + r.h * f); }
+    ctx.moveTo(r.x + r.w / 2, r.y); ctx.lineTo(r.x + r.w / 2, r.y + r.h);
+    ink(1, '#ffffff'); ctx.setLineDash([]);
     // Head outline: rounded crown, widest at the cheekbones, tapering jaw to the chin.
     const cx = r.x + r.w / 2, y0 = r.y + r.h * G.crown, y1 = r.y + r.h * G.chin, hh = y1 - y0, hw = hh * G.headAR;
-    ctx.strokeStyle = '#7CFFB0'; ctx.lineWidth = Math.max(3, W / 400);
     ctx.beginPath();
-    ctx.moveTo(cx, y1);
     for (const s of [1, -1]) {
-      if (s === -1) ctx.moveTo(cx, y1);
+      ctx.moveTo(cx, y1);
       ctx.bezierCurveTo(cx + s * 0.14 * hw, y1, cx + s * 0.28 * hw, y1 - 0.06 * hh, cx + s * 0.36 * hw, y1 - 0.20 * hh); // chin to jaw
       ctx.bezierCurveTo(cx + s * 0.44 * hw, y1 - 0.32 * hh, cx + s * 0.50 * hw, y0 + 0.58 * hh, cx + s * 0.50 * hw, y0 + 0.42 * hh); // jaw to cheekbone
       ctx.bezierCurveTo(cx + s * 0.50 * hw, y0 + 0.14 * hh, cx + s * 0.28 * hw, y0, cx, y0); // cheekbone to crown
     }
-    ctx.stroke();
+    ink(3, '#7CFFB0');
     // Shoulder hint
-    ctx.strokeStyle = 'rgba(124,255,176,0.6)'; ctx.lineWidth = Math.max(2, W / 640);
     ctx.beginPath();
     ctx.moveTo(r.x + r.w * 0.06, r.y + r.h);
     ctx.quadraticCurveTo(r.x + r.w * 0.12, r.y + r.h * 0.84, r.x + r.w * 0.36, r.y + r.h * 0.80);
     ctx.moveTo(r.x + r.w * 0.94, r.y + r.h);
     ctx.quadraticCurveTo(r.x + r.w * 0.88, r.y + r.h * 0.84, r.x + r.w * 0.64, r.y + r.h * 0.80);
-    ctx.stroke();
+    ink(2, 'rgba(124,255,176,0.75)');
     ctx.restore();
   }
 
@@ -105,8 +107,21 @@
     li.querySelector('.ckm').textContent = d < 0 ? rest : rest.slice(0, d);
     li.querySelector('.lvl').textContent = LVL[level][1];
     li.querySelector('.ckf').textContent = d < 0 ? '' : rest.slice(d + 2);
+    if (li.id) sumLive();
   }
-  function setSum(el, level, text) { el.className = 'sum ' + level; setIcon(el, level); el.lastElementChild.textContent = text; }
+  function setSum(el, level, text) { el.className = 'sum ' + level + (text ? '' : ' hidden'); setIcon(el, level); el.lastElementChild.textContent = text; }
+  // One line on the photo itself: the first thing to fix, since the full list is below the photo on a phone.
+  // The camera view sums every check but the camera row; the crop view sums the face checks, the only ones
+  // that follow the crop before the JPEG is made.
+  function sumLive() {
+    for (const [id, from, all] of [['liveSum', 1, 'All checks passed'], ['editSum', 4, 'Face checks passed']]) {
+      const rows = [...$('liveChecks').children].slice(from), pick = l => rows.filter(r => r.className === l);
+      const bad = pick('bad'), warn = pick('warn'), first = bad[0] || warn[0], more = bad.length + warn.length - 1;
+      const text = first ? first.querySelector('b').textContent + ': ' + (first.querySelector('.ckf').textContent || first.querySelector('.ckm').textContent) + (more ? ' (+' + more + ' more)' : '')
+        : rows.length && pick('ok').length === rows.length ? all : '';
+      setSum($(id), !text ? '' : bad.length ? 'bad' : warn.length ? 'warn' : 'ok', text);
+    }
+  }
   function setCheck(id, level, text) { fillRow($(id), level, text); }
   for (const [id, text] of [['ckCam', 'Camera: not started'], ['ckBg', 'Background: waiting'], ['ckLight', 'Lighting on face: waiting'],
     ['ckExpo', 'Exposure: waiting'], ['ckFace', 'Face checks: waiting'], ['ckSize', 'Head size: waiting'],
@@ -290,7 +305,9 @@
       stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: false });
       video.srcObject = stream; await video.play();
       setCheck('ckCam', 'ok', 'Camera: on, ' + video.videoWidth + ' × ' + video.videoHeight);
+      const hadFocus = document.activeElement === $('startBtn');
       $('startBtn').classList.add('hidden'); $('snapBtn').classList.remove('hidden'); $('snapBtn').disabled = false;
+      if (hadFocus) $('snapBtn').focus();
       loadLandmarker();
       cancelAnimationFrame(rafId); rafId = requestAnimationFrame(loop);
     } catch (e) {
@@ -369,7 +386,7 @@
   edit.addEventListener('pointerdown', e => { drag = { x: e.clientX, y: e.clientY, cx: crop.cx, cy: crop.cy }; edit.setPointerCapture(e.pointerId); });
   edit.addEventListener('pointermove', e => {
     if (!drag) return;
-    const k = edit.width / edit.getBoundingClientRect().width;
+    const k = cssScale(edit);
     crop.cx = drag.cx - (e.clientX - drag.x) * k;
     crop.cy = drag.cy - (e.clientY - drag.y) * k;
     renderEdit();
@@ -444,6 +461,8 @@
 
   // Idle frame so the guides show before the camera starts.
   function idle() {
+    const tall = !matchMedia('(min-width: 860px)').matches; // a portrait frame on phones, so the guide is not tiny
+    live.width = tall ? 720 : 1280; live.height = tall ? 960 : 720;
     lctx.fillStyle = '#222'; lctx.fillRect(0, 0, live.width, live.height);
     drawGuides(lctx, frameRect(live.width, live.height), live.width, live.height);
   }

@@ -9,18 +9,19 @@ app (PWA) and use offline. It is not affiliated with ICA or any government agenc
    - SG passport / IC digital upload, 400 × 514 px
    - a generic 35 × 45 mm card photo
    - a custom size
-2. Press **Start camera**, or use **Or load a photo…** to bring in a photo you already took.
-3. Line your face up with the guide. The live checks cover:
+2. Press **Start camera**, or use **Choose photo** to bring in a photo you already took.
+3. Line your face up with the outline. Each check shows an icon, a word (OK, Check or Fix) and, when
+   something is wrong, how to fix it. The first thing to fix also shows on the photo. The checks cover:
    - the background
    - the light on your face
    - exposure
    - head size, centring and tilt
    - whether your eyes are open
-4. Press **Take photo (3 s timer)**. Then set the crop with the zoom slider and by dragging. The face checks
-   update as you move the crop.
+4. Press **Take photo**, which uses a 3-second timer. Then set the crop with the zoom slider and by dragging.
+   The face checks update as you move the crop.
 5. Press **Make the 400 × 514 JPEG** (the label follows the size). Every check runs again on the
    final image. You get a JPEG at the chosen size with its dpi set, and a list of any checks that still warn.
-   Save it with **Download the JPEG**.
+   Save it with **Download photo**.
 
 To run it locally, serve the folder, because browsers block the camera on `file://`:
 

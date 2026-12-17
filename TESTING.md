@@ -11,20 +11,20 @@ the screenshot where you can.
 ## 1. iPhone, Safari
 
 1. Open the page. Expect no console errors (Mac Safari > Develop > [phone]), and in particular no CSP errors.
-2. Press **Start camera** and allow it. Expect a mirrored live view with the guide, and these rows to change
+2. Press **Start camera** and allow it. Expect a mirrored live view with the outline, and these rows to change
    from "waiting":
-   - `Face checks: loading`, then `ready`, within about 20 s on the first visit
+   - Face checks: "loading", then "ready", within about 20 s on the first visit
    - Head size, Centring, Head tilt, Eyes
 3. Try each case and check the row named:
    - fill the frame, then step back: Head size says too big, then too small
-   - move half a frame sideways: Centring is red
-   - tilt your head about 15°: Head tilt is red
-   - close your eyes for 2 s: Eyes is red
+   - move half a frame sideways: Centring shows Fix
+   - tilt your head about 15°: Head tilt shows Fix
+   - close your eyes for 2 s: Eyes shows Fix
    - a second person in view: Face says more than one person
    - turn away: Face says none found
-4. **Take photo (3 s timer)**, then zoom and drag the crop. Expect the face rows to follow the crop.
-5. **Make the 400 × 514 JPEG**, then download. Expect a 400 × 514 JPEG in Files or Photos.
-6. Load a photo from the library with **Or load a photo…**. Expect the same checks on the loaded photo.
+4. **Take photo** (3-second timer), then zoom and drag the crop. Expect the face rows to follow the crop.
+5. **Make the 400 × 514 JPEG**, then **Download photo**. Expect a 400 × 514 JPEG in Files or Photos.
+6. Load a photo from the library with **Choose photo**. Expect the same checks on the loaded photo.
 7. With Web Inspector > Network open, use the page for 2 minutes. Expect only same-origin requests (the page,
    `vendor/…`), and none to `googleapis.com` or any other host.
 
@@ -50,8 +50,19 @@ the screenshot where you can.
 - **Glasses.** Do glasses or glare trip the Eyes check? (Glare itself is not checked; see README > Limits.)
 - **Skin tones and lighting.** Do the light and exposure checks treat darker and lighter skin fairly? Note any
   case where a good photo gets a warning.
-- **Squinting and half-closed eyes.** Do they show the amber warning? The evals don't cover this band.
-- **Head position.** Does a head that is centred but too high or too low show the amber Centring warning?
+- **Squinting and half-closed eyes.** Do they show the Check warning? The evals don't cover this band.
+- **Head position.** Does a head that is centred but too high or too low show the Centring Check warning?
 - **The export summary.** Does it match what the live rows showed?
+
+## 5. Layout and display settings
+
+- **Narrow screens.** At 360 px wide, and on a folding phone's cover screen (about 260 px), expect no sideways
+  scrolling, and every button and size option to be easy to tap.
+- **The outline.** Is it easy to see against both a white wall and a dark room? Does it change shape when you
+  pick another size?
+- **Dark theme.** With the phone in dark mode, is every label and check row easy to read?
+- **Reduce motion.** With animations turned off in the phone's settings, expect no animated scrolling.
+- **Keyboard.** On a laptop, Tab through the page. Expect a visible focus ring on every control, including
+  the size options and **Choose photo**.
 
 Send results back with the commit hash you tested.

@@ -14,12 +14,12 @@
 </head>
 <body>
 <svg class="vh" width="0" height="0" aria-hidden="true">
-  <symbol id="i-ok" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="10" cy="10" r="8"/><path d="m6.5 10.3 2.4 2.4 4.6-5"/></symbol>
-  <symbol id="i-warn" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 2.8 18 16.8H2z"/><path d="M10 8v4m0 2.6v.1"/></symbol>
-  <symbol id="i-bad" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="10" cy="10" r="8"/><path d="m7 7 6 6m0-6-6 6"/></symbol>
-  <symbol id="i-wait" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="10" cy="10" r="8" stroke-dasharray="3 3.28"/></symbol>
+  <symbol id="i-ok" viewBox="0 0 20 20"><circle cx="10" cy="10" r="8"/><path d="m6.5 10.3 2.4 2.4 4.6-5"/></symbol>
+  <symbol id="i-warn" viewBox="0 0 20 20"><path d="M10 2.8 18 16.8H2z"/><path d="M10 8v4m0 2.6v.1"/></symbol>
+  <symbol id="i-bad" viewBox="0 0 20 20"><circle cx="10" cy="10" r="8"/><path d="m7 7 6 6m0-6-6 6"/></symbol>
+  <symbol id="i-wait" viewBox="0 0 20 20"><circle cx="10" cy="10" r="8" stroke-dasharray="3 3.28"/></symbol>
 </svg>
-<template id="rowT"><li><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><use href="#i-wait"/></svg><p class="ckt"><b></b> <span class="ckm"></span></p><span class="lvl"></span><p class="ckf"></p></li></template>
+<template id="rowT"><li><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><use href="#i-wait"/></svg><p><b></b> <span class="ckm"></span></p><span class="lvl"></span><p class="ckf"></p></li></template>
 <header class="top">
   <img src="icons/icon-192.png" width="36" height="36" alt="">
   <div>
@@ -49,6 +49,8 @@
       <div id="liveWrap">
         <div class="stage">
           <canvas id="live" width="1280" height="720" role="img" aria-label="Camera view with a face outline guide"></canvas>
+          <span class="tag"></span>
+          <p id="liveSum" class="sum hidden"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><use href="#i-wait"/></svg><span></span></p>
           <div id="countdown" class="countdown hidden" aria-live="assertive"></div>
         </div>
         <div class="btns">
@@ -63,7 +65,11 @@
       <div id="editWrap" class="hidden">
         <h2>Adjust the crop</h2>
         <p class="small">Drag to move. Zoom until your head fills the outline. Not mirrored: this is how others see you.</p>
-        <div class="stage"><canvas id="edit" width="1280" height="720" role="img" aria-label="Your photo with the crop frame"></canvas></div>
+        <div class="stage">
+          <canvas id="edit" width="1280" height="720" role="img" aria-label="Your photo with the crop frame"></canvas>
+          <span class="tag"></span>
+          <p id="editSum" class="sum hidden"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><use href="#i-wait"/></svg><span></span></p>
+        </div>
         <label class="slider" for="zoom">Zoom</label>
         <input id="zoom" type="range" min="0.4" max="2.5" step="0.01" value="1">
         <label class="slider" for="bright">Brightness</label>
