@@ -32,7 +32,7 @@ the screenshot where you can.
 
 1. Repeat steps 1–7 above. Use `chrome://inspect` from a desktop for the console and Network.
 2. Open `chrome://inspect` > the page > Application > Service workers. Expect `sw.js` to be active, and the
-   `idpb-v2` cache to hold the `vendor/mediapipe/*` files.
+   `idpb-v3` cache to hold the `vendor/mediapipe/*` files.
 3. Note how often the face rows update on a slower phone. They update every 0.5 s at most; describe any lag.
 
 ## 3. Installed PWA (both phones)

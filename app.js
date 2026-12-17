@@ -3,9 +3,9 @@
   // which gives 400 x 514 px for e-Service uploads but no dpi; the 300 dpi tag is a common print default, not from ICA.
   const PRESETS = {
     sg: { w: 400, h: 514, dpi: 300, name: 'SG passport-IC 400x514',
-      note: '400 × 514 px matches ICA’s published photo guidelines for e-Service uploads (ica.gov.sg/photo-guidelines, checked 17 Dec 2026). 300 dpi: verify against ICA’s published spec; that page does not state a dpi.' },
+      note: '400 × 514 px is from ICA’s photo guidelines (checked 17 Dec 2026). The 300 dpi tag is a print default, not from ICA.' },
     card: { w: 413, h: 531, dpi: 300, name: 'Staff card 35x45mm',
-      note: '35 × 45 mm at 300 dpi (413 × 531 px), a common card photo size. Check your organisation’s own size first.' },
+      note: '35 × 45 mm at 300 dpi (413 × 531 px). Check the size your organisation asks for.' },
     custom: { w: 400, h: 514, dpi: 300, name: 'Photo', note: '' },
   };
   let OUT_W = 400, OUT_H = 514, AR = OUT_W / OUT_H, DPI = 300, preset = PRESETS.sg;
@@ -35,7 +35,7 @@
   const clampInt = (v, lo, hi, dflt) => { const n = Math.round(Number(v)); return Number.isFinite(n) ? Math.min(hi, Math.max(lo, n)) : dflt; };
 
   function applyPreset() {
-    const key = $('preset').value;
+    const key = (document.querySelector('input[name=preset]:checked') || {}).value;
     preset = PRESETS[key] || PRESETS.sg;
     $('customBox').classList.toggle('hidden', key !== 'custom');
     if (key === 'custom') {
@@ -270,23 +270,23 @@
     try {
       stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: false });
       video.srcObject = stream; await video.play();
-      setCheck('ckCam', 'ok', 'Camera on: ' + video.videoWidth + ' × ' + video.videoHeight);
-      $('snapBtn').disabled = false; $('startBtn').textContent = 'Camera on';
-      $('startBtn').disabled = true;
+      setCheck('ckCam', 'ok', 'Camera: on, ' + video.videoWidth + ' × ' + video.videoHeight);
+      $('startBtn').classList.add('hidden'); $('snapBtn').classList.remove('hidden'); $('snapBtn').disabled = false;
       loadLandmarker();
       cancelAnimationFrame(rafId); rafId = requestAnimationFrame(loop);
     } catch (e) {
       const el = $('camErr'); el.classList.remove('hidden');
-      el.textContent = 'Could not open the camera (' + (e && e.name || e) + '). Allow camera access for this page. If the browser blocks cameras on file:// pages, serve this folder on localhost: run python3 -m http.server 8765 --bind 127.0.0.1 in this folder, then open http://127.0.0.1:8765/index.html';
-      setCheck('ckCam', 'bad', 'Camera blocked or unavailable');
+      el.textContent = 'Could not open the camera (' + (e && e.name || e) + '). Allow camera access for this page, or use Choose photo.'
+        + (location.protocol === 'file:' ? ' Browsers block the camera on file:// pages; see the README to serve this folder.' : '');
+      setCheck('ckCam', 'bad', 'Camera: blocked or unavailable');
     }
   }
 
   function stopCam() {
     cancelAnimationFrame(rafId);
     if (stream) { stream.getTracks().forEach(t => t.stop()); stream = null; }
-    $('startBtn').disabled = false; $('startBtn').textContent = 'Start camera'; $('snapBtn').disabled = true;
-    setCheck('ckCam', '', 'Camera off');
+    $('startBtn').classList.remove('hidden'); $('snapBtn').classList.add('hidden');
+    setCheck('ckCam', '', 'Camera: off');
   }
 
   function snap() {
@@ -420,8 +420,7 @@
     startCam();
   });
   $('exportBtn').addEventListener('click', exportJpeg);
-  $('preset').addEventListener('change', applyPreset);
-  for (const id of ['cW', 'cH', 'cDpi']) $(id).addEventListener('change', applyPreset);
+  for (const el of document.querySelectorAll('input[name=preset], #cW, #cH, #cDpi')) el.addEventListener('change', applyPreset);
 
   // Idle frame so the guides show before the camera starts.
   function idle() {
