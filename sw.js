@@ -1,7 +1,7 @@
 // Offline cache for the app's own files. It never sends anything anywhere: it only answers same-origin
 // GET requests from the cache, falling back to the network for those same files. Photos are never fetched
 // or stored here; they stay in the page as canvases and blob: URLs, which do not pass through a service worker.
-const CACHE = 'idpb-v2';
+const CACHE = 'idpb-v3';
 const ASSETS = [
   './', './index.html', './app.js', './app.css', './manifest.webmanifest',
   './icons/icon-192.png', './icons/icon-512.png', './icons/icon-maskable-512.png', './icons/apple-touch-icon.png',
