@@ -91,8 +91,27 @@
     ctx.restore();
   }
 
-  function setCheck(id, level, text) {
-    const li = $(id); li.className = level; li.lastElementChild.textContent = text;
+  // A check message is "Label: status. Fix hint". Each row shows an icon and a word for the level (never colour
+  // alone), then the label and status, with the hint on its own line.
+  const LVL = { ok: ['i-ok', 'OK'], warn: ['i-warn', 'Check'], bad: ['i-bad', 'Fix'], '': ['i-wait', ''] };
+  const newRow = id => { const li = $('rowT').content.firstElementChild.cloneNode(true); if (id) li.id = id; return li; };
+  const setIcon = (el, level) => el.querySelector('use').setAttribute('href', '#' + LVL[level][0]);
+  function fillRow(li, level, text) {
+    if (li.dataset.k === level + text) return;
+    li.dataset.k = level + text; li.className = level;
+    const c = text.indexOf(': '), rest = c < 0 ? text : text.slice(c + 2), d = rest.indexOf('. ');
+    setIcon(li, level);
+    li.querySelector('b').textContent = c < 0 ? '' : text.slice(0, c);
+    li.querySelector('.ckm').textContent = d < 0 ? rest : rest.slice(0, d);
+    li.querySelector('.lvl').textContent = LVL[level][1];
+    li.querySelector('.ckf').textContent = d < 0 ? '' : rest.slice(d + 2);
+  }
+  function setSum(el, level, text) { el.className = 'sum ' + level; setIcon(el, level); el.lastElementChild.textContent = text; }
+  function setCheck(id, level, text) { fillRow($(id), level, text); }
+  for (const [id, text] of [['ckCam', 'Camera: not started'], ['ckBg', 'Background: waiting'], ['ckLight', 'Lighting on face: waiting'],
+    ['ckExpo', 'Exposure: waiting'], ['ckFace', 'Face checks: waiting'], ['ckSize', 'Head size: waiting'],
+    ['ckCentre', 'Centring: waiting'], ['ckTilt', 'Head tilt: waiting'], ['ckEyes', 'Eyes: waiting']]) {
+    $('liveChecks').appendChild(newRow(id)); setCheck(id, '', text);
   }
 
   // On-device face checks: MediaPipe Face Landmarker, served from this site's vendor/mediapipe (see THIRD_PARTY.md).
@@ -112,7 +131,7 @@
           runningMode: 'IMAGE', numFaces: 2, outputFaceBlendshapes: true }))
       .then(l => { landmarker = l; setCheck('ckFace', '', 'Face checks: ready'); return l; })
       .catch(e => {
-        setCheck('ckFace', 'warn', 'Face checks unavailable in this browser (' + (e && e.message || e) + '). Check head size, centring and eyes yourself');
+        setCheck('ckFace', 'warn', 'Face checks: not available in this browser. Check head size, centring and eyes yourself (' + (e && e.message || e) + ')');
         return null;
       });
     return lmLoad;
@@ -185,7 +204,7 @@
     const diff = Math.abs(L.L - Rr.L) / Math.max(1, Math.max(L.L, Rr.L));
     if (diff < 0.12) out.light = ['ok', 'Lighting on face: even'];
     else if (diff < 0.22) out.light = ['warn', 'Lighting on face: one side darker. Turn towards the light'];
-    else out.light = ['bad', 'Lighting on face: strong shadow on one side'];
+    else out.light = ['bad', 'Lighting on face: strong shadow on one side. Face the light'];
     // Exposure: judged from the wall and from clipped pixels, not from skin tone.
     const face = merge([L, Rr]);
     const wallDark = bg.S < 0.18 && bg.L < 150;
@@ -194,7 +213,7 @@
     else if (bg.L > 180 && face.L < 0.2 * bg.L) out.expo = ['bad', 'Exposure: face much darker than the background (light behind you?). Face the light'];
     else if (wallDark && face.L < 60) out.expo = ['bad', 'Exposure: whole photo too dark. Add light'];
     else if (wallDark && face.L < 90) out.expo = ['warn', 'Exposure: photo looks dark (or the wall is grey). Add light'];
-    else if (face.hi > 0.10) out.expo = ['warn', 'Exposure: some highlights blown out'];
+    else if (face.hi > 0.10) out.expo = ['warn', 'Exposure: some highlights blown out. Soften the light'];
     else out.expo = ['ok', 'Exposure: good'];
     out.m = { bgWhite: bg.white, bgLight: bg.light, bgS: bg.S, bgL: bg.L, diff, faceL: face.L, faceHi: face.hi, faceLo: face.lo };
     return out;
@@ -206,7 +225,7 @@
   function scoreFace(faces, W, H, R, G) {
     const out = {};
     if (!faces || faces.length === 0) { out.faces = ['bad', 'Face: none found. Face the camera, in good light']; return out; }
-    if (faces.length > 1) { out.faces = ['bad', 'Face: more than one person in view']; return out; }
+    if (faces.length > 1) { out.faces = ['bad', 'Face: more than one person in view. Only you should be in the photo']; return out; }
     out.faces = ['ok', 'Face: one person'];
     const f = faces[0], p = k => [(f.lm[k][0] * W - R.x) / R.w, (f.lm[k][1] * H - R.y) / R.h]; // frame fractions
     const dist = (a, b) => Math.hypot((a[0] - b[0]) * R.w, (a[1] - b[1]) * R.h);
@@ -217,9 +236,9 @@
     else out.size = ['bad', size < 1 ? 'Head size: too small. Move closer or zoom in' : 'Head size: too big. Move back or zoom out'];
     // Centring: midpoint of the face sides against the centre line; eye line against the shaded band.
     const dx = (p(234)[0] + p(454)[0]) / 2 - 0.5, eyeY = (p(468)[1] + p(473)[1]) / 2;
-    const highLow = eyeY < G.eyeTop - 0.05 ? 'Move the photo up (eyes above the band)' : eyeY > G.eyeBot + 0.03 ? 'Move the photo down (eyes below the band)' : '';
+    const highLow = eyeY < G.eyeTop - 0.05 ? 'eyes above the band. Move the photo up' : eyeY > G.eyeBot + 0.03 ? 'eyes below the band. Move the photo down' : '';
     if (Math.abs(dx) > 0.09) out.centre = ['bad', 'Centring: face is off to one side. Line your nose up with the centre line'];
-    else if (Math.abs(dx) > 0.05) out.centre = ['warn', 'Centring: face slightly off centre'];
+    else if (Math.abs(dx) > 0.05) out.centre = ['warn', 'Centring: face slightly off centre. Move to the centre line'];
     else if (highLow) out.centre = ['warn', 'Centring: ' + highLow];
     else out.centre = ['ok', 'Centring: good'];
     // Tilt: angle of the line between the iris centres.
@@ -278,7 +297,7 @@
       const el = $('camErr'); el.classList.remove('hidden');
       el.textContent = 'Could not open the camera (' + (e && e.name || e) + '). Allow camera access for this page, or use Choose photo.'
         + (location.protocol === 'file:' ? ' Browsers block the camera on file:// pages; see the README to serve this folder.' : '');
-      setCheck('ckCam', 'bad', 'Camera: blocked or unavailable');
+      setCheck('ckCam', 'bad', 'Camera: blocked or unavailable. Allow camera access, or use Choose photo');
     }
   }
 
@@ -392,23 +411,24 @@
     const d = new Date(), pad = n => String(n).padStart(2, '0');
     const stamp = d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
     const a = $('dlLink'); a.href = url; a.download = (preset === PRESETS.custom ? 'Photo ' + OUT_W + 'x' + OUT_H : preset.name) + ' (' + stamp + ').jpg';
-    // Re-check the background on the exported image.
+    // Run every check again on the exported image.
     pctx.clearRect(0, 0, probe.width, probe.height);
-    analyse(out, OUT_W, OUT_H, { x: 0, y: 0, w: OUT_W, h: OUT_H });
+    const photo = analyse(out, OUT_W, OUT_H, { x: 0, y: 0, w: OUT_W, h: OUT_H });
     const face = analyseFace(out, OUT_W, OUT_H, { x: 0, y: 0, w: OUT_W, h: OUT_H });
-    const bgOk = $('ckBg').className;
     const inside = r.x >= 0 && r.y >= 0 && r.x + r.w <= shot.width && r.y + r.h <= shot.height;
-    const list = $('outChecks'); list.innerHTML = '';
-    const add = (lvl, txt) => { const li = document.createElement('li'); li.className = lvl; li.innerHTML = '<span class="dot"></span><span></span>'; li.lastChild.textContent = txt; list.appendChild(li); };
-    add('ok', 'JPEG, ' + OUT_W + ' × ' + OUT_H + ' px');
-    add('ok', DPI + ' dpi set in the file');
-    add('ok', 'Taken ' + stamp + ', so within 3 months');
-    add(inside ? 'ok' : 'warn', inside ? 'Crop stays inside the photo' : 'Crop goes past the photo edge, which leaves a white strip. Zoom in or move');
-    add(bgOk || 'warn', $('ckBg').lastElementChild.textContent);
+    const list = $('outChecks'); list.replaceChildren();
+    const add = (lvl, txt) => { const li = newRow(); fillRow(li, lvl, txt); list.appendChild(li); };
+    add('ok', 'File: JPEG, ' + OUT_W + ' × ' + OUT_H + ' px, ' + DPI + ' dpi, ' + (file.size / 1024).toFixed(0) + ' KB');
+    add('ok', 'Date: taken ' + stamp + ', so within 3 months');
+    add(inside ? 'ok' : 'warn', inside ? 'Crop: inside the photo' : 'Crop: goes past the photo edge, which leaves a white strip. Zoom in or move the photo');
+    for (const key of ['bg', 'light', 'expo']) add(photo[key][0], photo[key][1]);
     if (face) for (const key of Object.keys(FACE_CK)) if (face[key]) add(face[key][0], face[key][1]);
-    if (!face) add('warn', 'Face checks did not run. Check head size, centring and eyes yourself');
-    add('', (file.size / 1024).toFixed(0) + ' KB');
+    if (!face) add('warn', 'Face checks: did not run. Check head size, centring and eyes yourself');
+    const lv = [...list.children].map(li => li.className), nb = lv.filter(l => l === 'bad').length, nw = lv.filter(l => l === 'warn').length;
+    setSum($('outSum'), nb ? 'bad' : nw ? 'warn' : 'ok',
+      nb || nw ? [nb && nb + ' to fix', nw && nw + ' to check'].filter(Boolean).join(', ') : 'All checks passed');
     $('result').classList.remove('hidden');
+    $('result').scrollIntoView();
   }
 
   $('startBtn').addEventListener('click', startCam);

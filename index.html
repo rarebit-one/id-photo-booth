@@ -13,6 +13,13 @@
 <meta name="theme-color" content="#161615" media="(prefers-color-scheme: dark)">
 </head>
 <body>
+<svg class="vh" width="0" height="0" aria-hidden="true">
+  <symbol id="i-ok" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="10" cy="10" r="8"/><path d="m6.5 10.3 2.4 2.4 4.6-5"/></symbol>
+  <symbol id="i-warn" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 2.8 18 16.8H2z"/><path d="M10 8v4m0 2.6v.1"/></symbol>
+  <symbol id="i-bad" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="10" cy="10" r="8"/><path d="m7 7 6 6m0-6-6 6"/></symbol>
+  <symbol id="i-wait" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="10" cy="10" r="8" stroke-dasharray="3 3.28"/></symbol>
+</svg>
+<template id="rowT"><li><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><use href="#i-wait"/></svg><p class="ckt"><b></b> <span class="ckm"></span></p><span class="lvl"></span><p class="ckf"></p></li></template>
 <header class="top">
   <img src="icons/icon-192.png" width="36" height="36" alt="">
   <div>
@@ -68,29 +75,23 @@
           <button id="retakeBtn" class="btn" type="button">Retake</button>
         </div>
         <div id="result" class="result hidden">
-          <img id="outImg" alt="Exported photo">
-          <div>
-            <ul class="checks" id="outChecks"></ul>
-            <a id="dlLink" class="btn primary" download>Download photo</a>
-            <p class="small note">Saves to Downloads, or Photos/Files on a phone.</p>
+          <h2>Your photo</h2>
+          <div class="res">
+            <img id="outImg" alt="Exported photo">
+            <div>
+              <p id="outSum" class="sum" role="status"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><use href="#i-ok"/></svg><span></span></p>
+              <a id="dlLink" class="btn primary" download>Download photo</a>
+              <p class="small note">Saves to Downloads, or Photos/Files on a phone.</p>
+            </div>
           </div>
+          <ul class="checks" id="outChecks"></ul>
         </div>
       </div>
     </section>
 
     <aside class="panel">
       <h2>Checks</h2>
-      <ul class="checks" id="liveChecks">
-        <li id="ckCam"><span class="dot"></span><span>Camera: not started</span></li>
-        <li id="ckBg"><span class="dot"></span><span>Background: waiting</span></li>
-        <li id="ckLight"><span class="dot"></span><span>Lighting on face: waiting</span></li>
-        <li id="ckExpo"><span class="dot"></span><span>Exposure: waiting</span></li>
-        <li id="ckFace"><span class="dot"></span><span>Face checks: waiting</span></li>
-        <li id="ckSize"><span class="dot"></span><span>Head size: waiting</span></li>
-        <li id="ckCentre"><span class="dot"></span><span>Centring: waiting</span></li>
-        <li id="ckTilt"><span class="dot"></span><span>Head tilt: waiting</span></li>
-        <li id="ckEyes"><span class="dot"></span><span>Eyes: waiting</span></li>
-      </ul>
+      <ul class="checks" id="liveChecks"></ul>
       <details class="how">
         <summary>How to take it</summary>
         <ol class="tips">

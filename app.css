@@ -56,19 +56,26 @@ label.slider { display: block; margin: 10px 0 0; font-size: 14px; }
 input[type=range] { display: block; width: 100%; height: 44px; margin: 0; accent-color: var(--accent); }
 
 ul.checks { list-style: none; padding: 0; margin: 0 0 12px; }
-ul.checks li { display: flex; gap: 8px; align-items: baseline; padding: 6px 0; border-bottom: 1px solid var(--line); }
+ul.checks li { display: grid; grid-template-columns: 22px minmax(0, 1fr) auto; column-gap: 8px; padding: 8px 0; border-bottom: 1px solid var(--line); color: var(--muted); }
 ul.checks li:last-child { border-bottom: 0; }
-.dot { flex: 0 0 auto; width: 10px; height: 10px; border-radius: 50%; background: var(--muted); }
-.ok .dot { background: var(--ok); } .warn .dot { background: var(--warn); } .bad .dot { background: var(--bad); }
+ul.checks p { margin: 0; color: var(--ink); }
+.ic { width: 22px; height: 22px; flex: 0 0 auto; margin-top: 1px; }
+.lvl { font-size: 13px; font-weight: 700; white-space: nowrap; }
+.ckf { grid-column: 2 / 4; font-size: 14px; }
+.ckf:empty { display: none; }
+.checks .ok, .sum.ok { color: var(--ok); } .checks .warn, .sum.warn { color: var(--warn); } .checks .bad, .sum.bad { color: var(--bad); }
 
 .how summary { padding: 11px 0; font-weight: 600; cursor: pointer; }
 ol.tips { margin: 0; padding-left: 20px; }
 ol.tips li { margin-bottom: 6px; }
 
-.result { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--line); }
-.result img { align-self: flex-start; width: 160px; max-width: 100%; height: auto; border: 1px solid var(--edge); border-radius: 4px; background: #fff; }
-.result > div { flex: 1 1 200px; min-width: 0; }
-.result .btn { display: flex; }
+.result { margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--line); }
+.res { display: flex; flex-wrap: wrap; gap: 14px; margin-bottom: 12px; }
+.res img { align-self: flex-start; width: 140px; max-width: 100%; height: auto; border: 1px solid var(--edge); border-radius: 4px; background: #fff; }
+.res > div { flex: 1 1 180px; min-width: 0; }
+.res .btn { display: flex; }
+.sum { display: flex; gap: 8px; margin: 0 0 10px; font-weight: 700; }
+.sum span { color: var(--ink); }
 
 @media (max-width: 339px) {
   .top, main, .foot { padding-left: 8px; padding-right: 8px; }
@@ -76,6 +83,7 @@ ol.tips li { margin-bottom: 6px; }
   .seg { grid-template-columns: minmax(0, 1fr); }
   .seg span { flex-direction: row; justify-content: space-between; gap: 8px; min-height: 44px; padding: 6px 10px; text-align: left; }
 }
+@media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition: none !important; animation: none !important; scroll-behavior: auto !important; }
 }
