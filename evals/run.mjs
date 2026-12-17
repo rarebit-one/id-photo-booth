@@ -50,3 +50,10 @@ for (const r of fx) {
 }
 console.log('\ngeometry per check:', Object.entries(gt).map(([k, t]) => `${k} ${t.pass}/${t.pass + t.fail}`).join(' · '));
 if (gfails.length) console.log('\ngeometry mismatches:\n- ' + gfails.join('\n- '));
+
+// Exit 1 on any geometry mismatch, or on a photo-check mismatch not in known-misses.txt (fixed misses must be removed).
+const known = readFileSync(new URL('./known-misses.txt', import.meta.url), 'utf8').split('\n').filter((l) => l && !l.startsWith('#'));
+const fresh = fails.filter((f) => !known.includes(f)), stale = known.filter((k) => !fails.includes(k));
+if (fresh.length) console.log('\nnew photo-check mismatches:\n- ' + fresh.join('\n- '));
+if (stale.length) console.log('\nknown misses that now pass (remove them from known-misses.txt):\n- ' + stale.join('\n- '));
+process.exitCode = gfails.length || fresh.length || stale.length ? 1 : 0;
