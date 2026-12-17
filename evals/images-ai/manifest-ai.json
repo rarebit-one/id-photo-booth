@@ -1,0 +1,146 @@
+[
+  {
+    "name": "good_east_asian_man",
+    "file": "good_east_asian_man.png",
+    "source": "codex-ai",
+    "fictional": true,
+    "provenance": "AI-generated fictional person (embedded C2PA manifest: c2pa.created, digitalSourceType trainedAlgorithmicMedia); not a photo of a real person",
+    "expected": {
+      "bg": "ok",
+      "light": "ok",
+      "expo": "ok"
+    }
+  },
+  {
+    "name": "good_south_asian_woman",
+    "file": "good_south_asian_woman.png",
+    "source": "codex-ai",
+    "fictional": true,
+    "provenance": "AI-generated fictional person (embedded C2PA manifest: c2pa.created, digitalSourceType trainedAlgorithmicMedia); not a photo of a real person",
+    "expected": {
+      "bg": "ok",
+      "light": "ok",
+      "expo": "ok"
+    }
+  },
+  {
+    "name": "good_dark_skin_man",
+    "file": "good_dark_skin_man.png",
+    "source": "codex-ai",
+    "fictional": true,
+    "provenance": "AI-generated fictional person (embedded C2PA manifest: c2pa.created, digitalSourceType trainedAlgorithmicMedia); not a photo of a real person",
+    "expected": {
+      "bg": "ok",
+      "light": "ok",
+      "expo": "ok"
+    }
+  },
+  {
+    "name": "good_older_woman_glasses",
+    "file": "good_older_woman_glasses.png",
+    "source": "codex-ai",
+    "fictional": true,
+    "provenance": "AI-generated fictional person (embedded C2PA manifest: c2pa.created, digitalSourceType trainedAlgorithmicMedia); not a photo of a real person",
+    "expected": {
+      "bg": "ok",
+      "light": "ok",
+      "expo": "ok"
+    }
+  },
+  {
+    "name": "bad_grey_wall",
+    "file": "bad_grey_wall.png",
+    "source": "codex-ai",
+    "fictional": true,
+    "provenance": "AI-generated fictional person (embedded C2PA manifest: c2pa.created, digitalSourceType trainedAlgorithmicMedia); not a photo of a real person",
+    "expected": {
+      "bg": "not_ok",
+      "light": "ok",
+      "expo": "ok"
+    }
+  },
+  {
+    "name": "bad_cream_wall",
+    "file": "bad_cream_wall.png",
+    "source": "codex-ai",
+    "fictional": true,
+    "provenance": "AI-generated fictional person (embedded C2PA manifest: c2pa.created, digitalSourceType trainedAlgorithmicMedia); not a photo of a real person",
+    "expected": {
+      "bg": "not_ok",
+      "light": "ok",
+      "expo": "ok"
+    }
+  },
+  {
+    "name": "bad_cluttered_room",
+    "file": "bad_cluttered_room.png",
+    "source": "codex-ai",
+    "fictional": true,
+    "provenance": "AI-generated fictional person (embedded C2PA manifest: c2pa.created, digitalSourceType trainedAlgorithmicMedia); not a photo of a real person",
+    "expected": {
+      "bg": "not_ok",
+      "light": "ok",
+      "expo": "ok"
+    }
+  },
+  {
+    "name": "bad_side_shadow",
+    "file": "bad_side_shadow.png",
+    "source": "codex-ai",
+    "fictional": true,
+    "provenance": "AI-generated fictional person (embedded C2PA manifest: c2pa.created, digitalSourceType trainedAlgorithmicMedia); not a photo of a real person",
+    "expected": {
+      "bg": null,
+      "light": "not_ok",
+      "expo": null
+    }
+  },
+  {
+    "name": "bad_backlit_window",
+    "file": "bad_backlit_window.png",
+    "source": "codex-ai",
+    "fictional": true,
+    "provenance": "AI-generated fictional person (embedded C2PA manifest: c2pa.created, digitalSourceType trainedAlgorithmicMedia); not a photo of a real person",
+    "expected": {
+      "bg": "not_ok",
+      "light": null,
+      "expo": "not_ok"
+    }
+  },
+  {
+    "name": "bad_overexposed_flash",
+    "file": "bad_overexposed_flash.png",
+    "source": "codex-ai",
+    "fictional": true,
+    "provenance": "AI-generated fictional person (embedded C2PA manifest: c2pa.created, digitalSourceType trainedAlgorithmicMedia); not a photo of a real person",
+    "expected": {
+      "bg": null,
+      "light": null,
+      "expo": "not_ok"
+    }
+  },
+  {
+    "name": "bad_wall_shadow",
+    "file": "bad_wall_shadow.png",
+    "source": "codex-ai",
+    "fictional": true,
+    "provenance": "AI-generated fictional person (embedded C2PA manifest: c2pa.created, digitalSourceType trainedAlgorithmicMedia); not a photo of a real person",
+    "expected": {
+      "bg": "not_ok",
+      "light": null,
+      "expo": null
+    }
+  },
+  {
+    "name": "bad_dim_room",
+    "file": "bad_dim_room.png",
+    "source": "codex-ai",
+    "fictional": true,
+    "provenance": "AI-generated fictional person (embedded C2PA manifest: c2pa.created, digitalSourceType trainedAlgorithmicMedia); not a photo of a real person",
+    "expected": {
+      "bg": "not_ok",
+      "light": null,
+      "expo": "not_ok"
+    }
+  }
+]
